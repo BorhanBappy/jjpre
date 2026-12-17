@@ -39,9 +39,9 @@ export default function Shell({ entries, activeSlug, children }: Props) {
   }, []);
 
   return (
-    <div className="flex h-screen flex-col">
+    <div className="flex h-screen flex-col print:block print:h-auto">
       {/* Top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur px-3 sm:px-4">
+      <header className="print:hidden sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur px-3 sm:px-4">
         <button
           onClick={() => setSidebarOpen(true)}
           className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -65,15 +65,15 @@ export default function Shell({ entries, activeSlug, children }: Props) {
         </div>
       </header>
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 overflow-hidden print:block print:overflow-visible">
         {/* Desktop sidebar */}
-        <div className="hidden lg:block w-72 xl:w-80 flex-shrink-0">
+        <div className="hidden lg:block print:!hidden w-72 xl:w-80 flex-shrink-0">
           <Sidebar entries={entries} activeSlug={activeSlug} />
         </div>
 
         {/* Mobile drawer */}
         {sidebarOpen && (
-          <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="fixed inset-0 z-40 lg:hidden print:hidden">
             <div
               className="absolute inset-0 bg-slate-900/60"
               onClick={() => setSidebarOpen(false)}
@@ -101,8 +101,8 @@ export default function Shell({ entries, activeSlug, children }: Props) {
           </div>
         )}
 
-        <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-4xl px-4 sm:px-6 py-6 sm:py-8">
+        <main className="flex-1 overflow-y-auto print:overflow-visible">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6 py-6 sm:py-8 print:!max-w-none print:!p-0">
             {children}
           </div>
         </main>

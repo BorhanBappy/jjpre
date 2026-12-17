@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import Shell from '@/components/Shell';
 import MarkdownView from '@/components/MarkdownView';
+import PdfButton from '@/components/PdfButton';
 import type { DocEntry } from '@/lib/types';
 
 function readIndex(): DocEntry[] {
@@ -30,13 +31,16 @@ export default function DocPage({ params }: { params: { slug: string } }) {
   return (
     <Shell entries={entries} activeSlug={entry.slug}>
       <div className="space-y-4">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand-600"
-        >
-          <ChevronLeft className="h-4 w-4" />
-          All docs
-        </Link>
+        <div className="flex items-center justify-between gap-3 print:hidden">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand-600"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            All docs
+          </Link>
+          <PdfButton title={entry.title} />
+        </div>
         <header className="space-y-1 border-b border-slate-200 dark:border-slate-800 pb-3">
           <div className="text-xs font-medium uppercase tracking-wide text-brand-600">{entry.module}</div>
           <h1 className="text-2xl sm:text-3xl font-bold leading-tight">{entry.title}</h1>

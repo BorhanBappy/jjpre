@@ -61,3 +61,17 @@ html { -webkit-text-size-adjust: 100%; }
   margin-top: -56px;
   visibility: hidden;
 }
+
+/* Print / Save as PDF */
+@media print {
+  @page { size: A4; margin: 15mm; }
+  html, body { height: auto !important; background: #fff !important; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .markdown-body table { display: table; overflow: visible; }
+  .markdown-body :is(th,td) { min-width: 4em; }
+  .markdown-body thead { display: table-header-group; }
+  .markdown-body tr, .markdown-body img { break-inside: avoid; }
+  .markdown-body :is(h1,h2,h3,h4) { break-after: avoid; }
+  .markdown-body :is(h1,h2,h3,h4)[id]::before { display: none; }
+  .markdown-body pre { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
+}
