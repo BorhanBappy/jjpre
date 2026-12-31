@@ -50,8 +50,9 @@ Docker এই চেইনের মাঝখানে বসে, কারণ i
 | 17 | Troubleshooting ও cheat sheet | হাতের কাছে রাখুন |
 | 18 | পুরোনো বড় .NET app container-এ নেওয়া | Case study |
 | 19 | Project, interview প্রশ্ন, glossary | যাচাই |
+| 20 | nginx, শুরু থেকে production | Docker, 08-এর পরে পড়ুন |
 
-**ক্রম:** 01 থেকে 11 পর্যন্ত ক্রমে পড়ুন, প্রতিটা আগেরটার উপর দাঁড়িয়ে। 12, 13, 14-ও ক্রমে। 15 আর 16 এরপর যেকোনো ক্রমে। 17 পড়ার জিনিস না, আটকালে খোলার জিনিস।
+**ক্রম:** 01 থেকে 11 পর্যন্ত ক্রমে পড়ুন, প্রতিটা আগেরটার উপর দাঁড়িয়ে। nginx-এর ফাইল 20 পড়ুন 08-এর পরে। 12, 13, 14-ও ক্রমে। 15 আর 16 এরপর যেকোনো ক্রমে। 17 পড়ার জিনিস না, আটকালে খোলার জিনিস।
 
 **তাড়া থাকলে:** 01, 04, 05, 06, 08, 10, 11, 13। বাকিগুলো দরকার হলে।
 
@@ -106,7 +107,7 @@ Docker Desktop ব্যক্তিগত ব্যবহার, শিক্�
 | 2 | 02-এর বাকি, 03 | একটা bash script, `curl -v` আর `ss` পড়তে পারা |
 | 3 | 04, 05 | হাতে চালানো nginx, PostgreSQL, Redis container |
 | 4 | 06 | নিজের Dockerfile, ছোট image, layer cache কাজ করছে |
-| 5 | 07, 08 | `docker compose up` দিয়ে পুরো stack |
+| 5 | 07, 08, 20 | `docker compose up` দিয়ে পুরো stack, নিজের লেখা nginx config |
 | 6 | 09, 10 | একটা আসল server-এ HTTPS সহ app |
 | 7 | 11 | push করলেই test, build, scan, deploy |
 | 8 | 12 | নিরাপদ AWS account, নিজের VPC |
@@ -135,6 +136,6 @@ Docker Desktop ব্যক্তিগত ব্যবহার, শিক্�
 
 - **চালানো হয়েছে:** `tasks-api`-এর code, Dockerfile, Compose stack, nginx আর `deploy.sh` দিয়ে প্রথম deploy। Image-এর মাপ, build-এর সময় আর output সেখান থেকে নেওয়া।
 - **শুধু syntax যাচাই:** ফাইল 14-র মূল Terraform code, GitHub Actions workflow, Prometheus-এর config।
-- **চালানো হয়নি:** AWS account আর Kubernetes cluster-এ কিছু, `backup.sh`, rollback-এর পথ, ফাইল 14-র `https.tf`।
+- **চালানো হয়নি:** AWS account আর Kubernetes cluster-এ কিছু, `backup.sh`, rollback-এর পথ, ফাইল 14-র `https.tf`, ফাইল 20-এর config।
 
 তাই শেষ দলের কোনো কিছু আসল কাজে নেওয়ার আগে নিজে পরীক্ষার পরিবেশে একবার চালান। Error পেলে ফাইল 17 খুলুন।
