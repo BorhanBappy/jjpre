@@ -9,7 +9,7 @@
 3. অধ্যায়ের শেষে "নিজেকে যাচাই" আছে। উত্তর না পারলে সেই অংশ আবার পড়ুন।
 4. সময় কম থাকলে ★★★ চিহ্ন দেওয়া অংশ আগে পড়ুন।
 
-**কোডের চিহ্ন:** `// =>` মানে ডান পাশেরটা হলো ফলাফল। কোনো ব্লকের প্রথম লাইনে `// src/...` থাকলে সেটা পুরো একটা ফাইল। এমন সব ফাইল একসাথে রাখলে অধ্যায় ৯-এর project দাঁড়িয়ে যায়।
+**কোডের চিহ্ন:** `// =>` মানে ডান পাশেরটা হলো ফলাফল। কোনো ব্লকের প্রথম লাইনে `// src/...` বা `// vite.config.js`-এর মতো নাম থাকলে সেটা পুরো একটা ফাইল। এমন সব ফাইল একসাথে রাখলে অধ্যায় ৯-এর project দাঁড়িয়ে যায়।
 
 ## সূচিপত্র
 
@@ -661,6 +661,7 @@ function SearchBox({ onSearch }) {
 
 - `onClick={save}` ঠিক। `onClick={save()}` ভুল, কারণ render-এর সময়ই চলে যায়।
 - Argument পাঠাতে: `onClick={() => remove(item.id)}`।
+- `<form>`-এর ভেতরে `<button>`-এর default `type` হলো `submit`। Cancel বা "row যোগ করুন" ধরনের button-এ `type="button"` দিন, না হলে click করলেই form submit হয়ে যায়।
 
 ### 2.6 শর্ত দিয়ে দেখানো, list আর `key`
 
@@ -769,7 +770,7 @@ function ProductPage({ products }) {
 2. **Render:** React আপনার component function ডাকে, নতুন JSX পায়, আগেরটার সাথে মেলায়।
 3. **Commit:** যেটুকু আলাদা শুধু সেটুকু DOM-এ বসায়।
 
-Parent render হলে তার সব child-ও render হয়, props না বদলালেও। এটা সাধারণত সমস্যা নয়, কারণ DOM বদলায় শুধু পার্থক্যটুকু।
+Parent render হলে তার ভেতরে লেখা সব child-ও render হয়, props না বদলালেও। ব্যতিক্রম: `memo` করা child, আর `children` হিসেবে বাইরে থেকে আসা element (7.1)। এটা সাধারণত সমস্যা নয়, কারণ DOM বদলায় শুধু পার্থক্যটুকু।
 
 Render-এর সময় component-কে **pure** থাকতে হবে: একই props আর state-এ একই JSX। API call, timer, `localStorage`-এ লেখা render-এর মধ্যে নয়, event handler বা effect-এ।
 
@@ -961,7 +962,7 @@ function BigList({ products }) {
 
 - `memo(Component)`: props একই থাকলে render বাদ।
 - `useMemo`: ভারী হিসাবের ফল মনে রাখে।
-- `useCallback`: function-এর ঠিকানা একই রাখে। একা কোনো লাভ নেই, `memo` child-এর সাথে লাভ।
+- `useCallback`: function-এর ঠিকানা একই রাখে। লাভ দুই জায়গায়: `memo` করা child-এ পাঠালে, আর function-টা `useEffect` বা `useMemo`-এর dependency হলে (4.6-এর `logout`)। এর বাইরে লাভ নেই।
 - আগে মাপুন, পরে লাগান। React Compiler চালু থাকলে (7.2) বেশিরভাগ জায়গায় এগুলো হাতে লিখতে হয় না।
 
 ### 3.4 `useContext`
@@ -1087,7 +1088,7 @@ export function useLocalStorage(key, initialValue) {
 1. `useEffect`-এর cleanup কখন কখন চলে?
 2. `useRef` আর `useState`-এর পার্থক্য কী?
 3. কোন তিনটা কাজে `useEffect` ব্যবহার করা উচিত নয়?
-4. `memo` ছাড়া `useCallback` দিয়ে লাভ হয় না কেন?
+4. `useCallback` কোন দুই জায়গায় কাজে লাগে, আর কোথায় লাগে না?
 5. দুই component একই custom hook ডাকলে state কি একই থাকে?
 
 ---
@@ -1123,7 +1124,7 @@ export function useLocalStorage(key, initialValue) {
 async function getProducts() {
   const response = await fetch("https://dummyjson.com/products?limit=5");
 
-  // fetch rejects only on network failure. 404 and 500 do NOT throw.
+  // fetch rejects on network failure, CORS or abort. 404 and 500 do NOT throw.
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
   return response.json();
@@ -1276,9 +1277,12 @@ api.interceptors.response.use(
     request._retried = true;
     try {
       await refreshTokens();
-    } catch {
-      tokenStorage.clear();
-      window.dispatchEvent(new Event("auth:expired"));
+    } catch (refreshError) {
+      // log out only when the server refuses the refresh token, not when the network is down
+      if ([400, 401, 403].includes(refreshError.response?.status)) {
+        tokenStorage.clear();
+        window.dispatchEvent(new Event("auth:expired"));
+      }
       throw toApiError(error);
     }
     return api(request);
@@ -1360,11 +1364,11 @@ export const queryClient = new QueryClient({
 
 | শব্দ | মানে |
 |---|---|
-| `queryKey` | Cache-এর ঠিকানা। Key-তে যা বদলাবে তা বদলালে নতুন করে আনে |
+| `queryKey` | Cache-এর ঠিকানা। Key-এর কোনো অংশ (page, search) বদলালে সেটা আলাদা cache, তাই নতুন করে আনে |
 | `queryFn` | যে function Promise ফেরত দেয় |
 | `staleTime` | কতক্ষণ data-কে তাজা ধরা হবে। Default 0 |
 | `gcTime` | কেউ ব্যবহার না করলে কতক্ষণ memory-তে থাকবে। Default ৫ মিনিট |
-| `isPending` | এখনো কোনো data নেই |
+| `isPending` | এখনো data আসেনি, error-ও হয়নি। Error হলে এটা `false`, কিন্তু `data` তখনো `undefined`, তাই `isError`-ও দেখুন |
 | `isFetching` | এই মুহূর্তে call চলছে, পুরোনো data থাকলেও |
 | `invalidateQueries` | "এই data পুরোনো হয়ে গেছে, আবার আনো" |
 
@@ -1446,7 +1450,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { productApi } from "../../api/productApi.js";
 
 export default function InfiniteProducts() {
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isPending } = useInfiniteQuery({
+  const { data, error, fetchNextPage, hasNextPage, isFetchingNextPage, isPending } = useInfiniteQuery({
     queryKey: ["products", "infinite"],
     queryFn: ({ pageParam, signal }) => productApi.list({ page: pageParam }, signal),
     initialPageParam: 1,
@@ -1455,6 +1459,7 @@ export default function InfiniteProducts() {
   });
 
   if (isPending) return <p>Loading...</p>;
+  if (!data) return <p role="alert">{error.message}</p>;
   const products = data.pages.flatMap((page) => page.products);
 
   return (
@@ -1480,7 +1485,7 @@ export default function InfiniteProducts() {
 |---|---|
 | কিছুক্ষণ পরপর আনা (polling) | `refetchInterval: 10_000` |
 | দরকারি অংশটুকু নেওয়া | `select: (data) => data.products` |
-| আগে থেকে আনা (hover করলে) | `queryClient.prefetchQuery({ queryKey, queryFn })` |
+| আগে থেকে আনা (hover করলে) | `queryClient.query({ queryKey, queryFn }).catch(() => {})`। আগের নাম `prefetchQuery`, এখন deprecated |
 
 ### 4.6 Login, token, protected route ★★★
 
@@ -1563,6 +1568,8 @@ export default function RequireAuth() {
 
 আসল project-এ সাধারণত refresh token থাকে `httpOnly; Secure; SameSite` cookie-তে, আর access token memory-তে। এখানে শেখার সুবিধার জন্য `localStorage`।
 
+Cookie ব্যবহার করলে frontend-কে বলে দিতে হয় cookie পাঠাতে: axios-এ `axios.create({ baseURL, withCredentials: true })`, `fetch`-এ `credentials: "include"`। Refresh call-এও এটা লাগবে। Backend আলাদা origin-এ হলে CORS-এ `AllowCredentials()` দিন (4.8)।
+
 **মনে রাখুন:** React-এ button লুকানো নিরাপত্তা নয়। আসল অনুমতি যাচাই হয় backend-এ, প্রতিটা request-এ।
 
 ### 4.7 Environment variable আর CORS
@@ -1579,7 +1586,7 @@ VITE_API_URL=https://api.example.com
 - এগুলো browser-এ পৌঁছে যায়, যে কেউ দেখতে পারে। **Secret key কখনো রাখবেন না।**
 - `.env` বদলালে dev server আবার চালু করতে হয়।
 
-CORS error আসে browser থেকে, যখন frontend আর API-র origin আলাদা আর API অনুমতি দেয়নি। ঠিক করতে হয় **backend-এ**। Development-এ Vite proxy দিয়েও চলে:
+CORS error আসে browser থেকে, যখন frontend আর API-র origin আলাদা আর API অনুমতি দেয়নি। ঠিক করতে হয় **backend-এ**। Development-এ Vite proxy দিয়েও চলে। তখন `.env.development`-এ পুরো ঠিকানা নয়, `VITE_API_URL=/api` দিন। পুরো ঠিকানা দিলে request proxy দিয়ে যায় না, CORS error থেকেই যায়:
 
 ```js
 import { defineConfig } from "vite";
@@ -1591,6 +1598,8 @@ export default defineConfig({
     proxy: {
       // the browser calls /api/..., Vite forwards it to the backend
       "/api": { target: "https://localhost:5001", changeOrigin: true, secure: false },
+      // SignalR uses WebSocket, so it also needs ws: true (4.10)
+      "/hubs": { target: "https://localhost:5001", changeOrigin: true, secure: false, ws: true },
     },
   },
 });
@@ -1612,7 +1621,7 @@ app.UseCors("frontend"); // before UseAuthentication and UseAuthorization
 
 - JSON-এ property নাম নিজে থেকেই camelCase হয়: `UnitPrice` আসে `unitPrice` হয়ে।
 - `[ApiController]` validation fail করলে 400 আর এই আকার দেয়: `{ "title": "...", "status": 400, "errors": { "Title": ["The Title field is required."] } }`। উপরের `ApiError.fieldErrors` ঠিক এটাই ধরে। `errors`-এর key PascalCase থাকে, তাই form-এ বসানোর আগে প্রথম অক্ষর ছোট করতে হয় (5.2-তে আছে)।
-- Date সব সময় ISO string হিসেবে পাঠান: `date.toISOString()`।
+- তারিখ আর সময় দুটোই লাগলে ISO string পাঠান: `date.toISOString()`। শুধু তারিখ হলে (যেমন জন্মতারিখ) `"2026-01-15"` আকারে পাঠান, `<input type="date">`-এর `value` ঠিক এটাই দেয়। কারণ `toISOString()` সময়কে UTC করে, তাই বাংলাদেশের ১৫ তারিখ রাত ১২টা হয়ে যায় ১৪ তারিখ।
 
 ### 4.9 File upload ও download
 
@@ -1648,6 +1657,10 @@ DummyJSON-এ `/files` নেই। এটা নিজের backend-এ চা
 ### 4.10 Real-time: WebSocket বা SignalR
 
 নতুন message এলে cache-কে জানান, বাকিটা TanStack Query করবে।
+
+```bash
+npm install @microsoft/signalr
+```
 
 ```jsx
 import { useEffect } from "react";
@@ -1837,7 +1850,7 @@ import { z } from "zod";
 
 export const productSchema = z.object({
   title: z.string().trim().min(3, "At least 3 characters"),
-  // inputs give text, coerce turns "25" into 25
+  // inputs give text, coerce turns "25" into 25. Careful: an empty input "" becomes 0
   price: z.coerce.number("Price must be a number").positive("Price must be more than 0"),
   stock: z.coerce.number().int("No decimals").min(0, "Cannot be negative"),
   category: z.string().min(1, "Choose a category"),
@@ -1960,7 +1973,7 @@ export const selectTotal = (state) => state.items.reduce((n, i) => n + i.qty * i
 
 - Provider লাগে না। যেকোনো component-এ `useCartStore(selector)`।
 - **সব সময় selector দিন:** `useCartStore((s) => s.items)`। শুধু `useCartStore()` লিখলে যেকোনো বদলে render হয়।
-- Selector নতুন object বা array ফেরত দিলে `useShallow` দিয়ে মুড়ে দিন, না হলে infinite render হয়: `useCartStore(useShallow((s) => ({ a: s.a, b: s.b })))`।
+- Selector নতুন object বা array ফেরত দিলে `useShallow` দিয়ে মুড়ে দিন, না হলে infinite render হয়: `useCartStore(useShallow((s) => ({ a: s.a, b: s.b })))`। Import: `import { useShallow } from "zustand/react/shallow"`।
 - React-এর বাইরে: `useCartStore.getState().clear()`।
 
 ```jsx
@@ -1995,6 +2008,10 @@ export default function CartPage() {
 ### 5.4 Redux Toolkit
 
 অনেক কোম্পানির পুরোনো আর বড় project-এ Redux আছে, তাই জানা দরকার। নতুন লেখা হয় Redux Toolkit দিয়ে। হাতে action type আর `switch` লেখার দিন শেষ।
+
+```bash
+npm install @reduxjs/toolkit react-redux
+```
 
 ```js
 // src/redux-demo/store.js
@@ -2179,6 +2196,8 @@ export default function ProductTable({ products, onAdd, onDelete }) {
 
 ছোট table-এ library লাগে না, সোজা `<table>` আর `map` যথেষ্ট। হাজার হাজার row হলে pagination server-এ করুন।
 
+খেয়াল করুন: pagination server-এ হলে এই sort শুধু চলতি page-এর row সাজায়, সব product নয়। পুরো data সাজাতে `manualSorting: true` দিন আর sort-এর field API-তে পাঠান (DummyJSON-এ `sortBy` আর `order`)।
+
 ### 5.6 Tailwind CSS v4
 
 ```bash
@@ -2215,6 +2234,8 @@ v3-এর `tailwind.config.js` আর `@tailwind base;` লাইনগুলো
 | Button | `rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-50` |
 | Dark mode | `bg-white dark:bg-slate-900` |
 
+`dark:` শুরুতে শুধু operating system-এর setting মানে। নিজের button দিয়ে বদলাতে চাইলে `index.css`-এ `@custom-variant dark (&:where(.dark, .dark *));` যোগ করুন, আর theme বদলালে `document.documentElement.classList.toggle("dark", theme === "dark")` চালান।
+
 Class-এর নাম টুকরো জোড়া দিয়ে বানাবেন না: `` `bg-${color}-600` `` কাজ করে না, কারণ Tailwind কোড পড়ে পুরো নাম খোঁজে। শর্ত দিতে `clsx("btn", isActive && "bg-blue-600")`।
 
 ### 5.7 তৈরি UI library
@@ -2229,6 +2250,10 @@ Class-এর নাম টুকরো জোড়া দিয়ে বান
 একটা project-এ একটাই নিন। দুটো মেশালে bundle বড় হয় আর চেহারা মেলে না।
 
 ### 5.8 ছোট কিন্তু রোজ লাগে
+
+```bash
+npm install clsx date-fns lucide-react recharts sonner i18next react-i18next
+```
 
 ```jsx
 // src/practice/SmallLibraries.jsx
@@ -2380,9 +2405,9 @@ export function Card({ title, children, tone = "info", onClose }: CardProps) {
 // All native button props, plus our own
 type ButtonProps = ComponentProps<"button"> & { loading?: boolean };
 
-export function Button({ loading = false, children, ...rest }: ButtonProps) {
+export function Button({ loading = false, disabled, children, ...rest }: ButtonProps) {
   return (
-    <button disabled={loading} {...rest}>
+    <button {...rest} disabled={disabled || loading}>
       {loading ? "Please wait" : children}
     </button>
   );
@@ -2505,7 +2530,7 @@ npm create vite@latest my-app -- --template react-compiler
 পুরোনো project-এ, `@vitejs/plugin-react` 6 বা তার পরের version হলে:
 
 ```bash
-npm install -D babel-plugin-react-compiler @rolldown/plugin-babel
+npm install -D babel-plugin-react-compiler @rolldown/plugin-babel @babel/core
 ```
 
 ```js
@@ -2621,9 +2646,11 @@ export default function HeavyFilter() {
 
 Form-এর `action`-এ সরাসরি function দেওয়া যায়। Pending, error, optimistic update-এর জন্য আলাদা `useState` লাগে না।
 
+তবে সাবধান: action শেষ হলে React form-এর uncontrolled input খালি করে দেয়, action error ফেরত দিলেও। Error হলে লেখা রাখতে চাইলে state-এ লেখাটাও ফেরত দিন (`{ error, text }`) আর input-এ `defaultValue={state.text}` দিন।
+
 ```jsx
 // src/practice/CommentForm.jsx
-import { useActionState, useOptimistic, useState } from "react";
+import { startTransition, useActionState, useOptimistic, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 function SubmitButton() {
@@ -2645,7 +2672,7 @@ export default function CommentForm({ sendComment }) {
     addOptimistic(text); // show it now, React removes it when the action ends
     try {
       const saved = await sendComment(text);
-      setComments((old) => [...old, saved]);
+      startTransition(() => setComments((old) => [...old, saved])); // needed after await
       return null;
     } catch {
       return "Could not send";
@@ -2849,7 +2876,7 @@ export default function AddToCart({ id }: { id: number }) {
 ### 7.10 Security আর accessibility
 
 - React `{text}`-কে নিজে escape করে। `dangerouslySetInnerHTML` দিলে আগে **DOMPurify** দিয়ে পরিষ্কার করুন।
-- User-এর দেওয়া link যাচাই করুন, `javascript:` দিয়ে শুরু হলে বাদ।
+- User-এর দেওয়া link-এ শুধু `http:` আর `https:` চলতে দিন: `["http:", "https:"].includes(new URL(link, location.origin).protocol)`। শুধু "`javascript:` দিয়ে শুরু কি না" দেখা যথেষ্ট নয়, কারণ বড় হাতের অক্ষর বা সামনে space দিয়ে ফাঁকি দেওয়া যায়। React 19 `href`-এ `javascript:` নিজেও আটকায়।
 - `VITE_` variable-এ কোনো secret নয়।
 - Click করার জিনিস `<button>` হবে, `<div onClick>` নয়। Keyboard আর screen reader তাহলে কাজ করে।
 - প্রতিটা input-এর `<label>` থাকবে, ছবিতে `alt`, icon button-এ `aria-label`।
@@ -2987,6 +3014,11 @@ describe("ProductsPage", () => {
 });
 ```
 
+```bash
+npx vitest        # watch mode
+npx vitest run    # run once, for CI
+```
+
 **Query-র পছন্দের ক্রম:** `getByRole`, তারপর `getByLabelText`, তারপর `getByText`। একদম শেষে `getByTestId`।
 
 | শুরু | কখন |
@@ -3011,6 +3043,8 @@ npm run dev
 ```
 
 ```text
+vite.config.js                    5.6
+vitest.config.js                  8
 src/
   main.jsx
   index.css                       5.6
